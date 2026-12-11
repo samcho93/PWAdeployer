@@ -222,5 +222,47 @@
     });
   }
 
+
+  /* ---------- 토큰 확인 ---------- */
+  $('checkToken').addEventListener('click', async function () {
+    var out = $('tokenCheck'), btn = $('checkToken'), t = $('token').value.trim();
+    out.hidden = false; out.className = 'msg'; out.textContent = '확인 중…'; btn.disabled = true;
+    try {
+      var r = await GHDeploy.checkToken(t);
+      store(TOKEN_KEY, t); refreshTokenState();
+      var exp = r.expires ? ' · 만료 ' + r.expires.slice(0, 10) : '';
+      if (r.kind === 'classic' && !r.hasRepo) {
+        out.className = 'msg warn';
+        out.textContent = r.login + ' 계정으로 확인됐지만 repo 권한이 없어요. 토큰을 새로 만들 때 repo를 체크하세요.' + exp;
+      } else {
+        out.className = 'msg ok';
+        out.textContent = r.login + ' 계정으로 확인됨 · ' + (r.kind === 'classic' ? '권한: ' + r.scopes.join(', ') : 'Fine-grained 토큰(권한은 배포 중 확인)') + exp + ' · 이 기기에 저장했어요.';
+      }
+    } catch (e) {
+      out.className = 'msg err'; out.textContent = e.message;
+    } finally { btn.disabled = false; }
+  });
+
+  /* ---------- 사용설명서 ---------- */
+  var GUIDE_KEY = 'pwa-deployer.guideSeen';
+  var guide = $('guide');
+  function openGuide(anchor) {
+    if (guide.showModal) { if (!guide.open) guide.showModal(); } else guide.setAttribute('open', '');
+    store(GUIDE_KEY, '1'); $('firstBanner').classList.remove('show');
+    var target = anchor && document.getElementById(anchor);
+    if (target) target.scrollIntoView(); else guide.querySelector('.g-body').scrollIntoView();
+  }
+  function closeGuide() { if (guide.close) guide.close(); else guide.removeAttribute('open'); }
+  $('openGuide').addEventListener('click', function () { openGuide(); });
+  $('bannerOpen').addEventListener('click', function () { openGuide(); });
+  $('bannerClose').addEventListener('click', function () { store(GUIDE_KEY, '1'); $('firstBanner').classList.remove('show'); });
+  $('guideFromToken').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openGuide('g-token'); });
+  $('closeGuide').addEventListener('click', closeGuide);
+  guide.addEventListener('click', function (e) { if (e.target === guide) closeGuide(); });
+  guide.querySelectorAll('.toc a').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); var el = document.getElementById(a.getAttribute('href').slice(1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  });
+  if (!load(GUIDE_KEY) && !load(TOKEN_KEY)) $('firstBanner').classList.add('show');
+
   refreshTokenState();
 })();

@@ -81,6 +81,30 @@
     return { call: call };
   }
 
+  // 토큰이 유효한지, 누구 계정인지, 어떤 권한인지 확인 (배포 전에 미리 점검용)
+  async function checkToken(token, fetchImpl) {
+    var f = fetchImpl || root.fetch.bind(root);
+    token = (token || '').trim();
+    if (!token) throw new Error('토큰을 입력하세요.');
+    if (/\s/.test(token)) throw new Error('토큰에 공백이나 줄바꿈이 들어 있어요. 복사한 값만 붙여 넣어 주세요.');
+    var res;
+    try {
+      res = await f(API + '/user', { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+    } catch (e) { throw new Error('GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+    if (res.status === 401) throw new Error('토큰이 올바르지 않거나 만료되었습니다. 새로 발급해 주세요.');
+    if (!res.ok) throw new Error('토큰을 확인하지 못했어요. (HTTP ' + res.status + ')');
+    var json = await res.json();
+    var h = res.headers.get('x-oauth-scopes');
+    var scopes = h == null ? null : h.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    return {
+      login: json.login,
+      kind: scopes == null ? 'fine-grained' : 'classic',
+      scopes: scopes,
+      hasRepo: scopes == null ? null : (scopes.indexOf('repo') !== -1),
+      expires: res.headers.get('github-authentication-token-expiration') || ''
+    };
+  }
+
   function validateRepoName(name) {
     if (!name) return '저장소 이름을 입력하세요.';
     if (name.length > 100) return '저장소 이름은 100자 이하여야 합니다.';
@@ -264,6 +288,6 @@
     };
   }
 
-  root.GHDeploy = { readZip: readZip, deploy: deploy, validateRepoName: validateRepoName };
+  root.GHDeploy = { readZip: readZip, deploy: deploy, validateRepoName: validateRepoName, checkToken: checkToken };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GHDeploy;
 })(typeof window !== 'undefined' ? window : globalThis);

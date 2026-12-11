@@ -1,5 +1,5 @@
 /* 앱 껍데기만 캐시합니다. GitHub API 등 외부 요청은 건드리지 않습니다. */
-var CACHE = 'pwa-deployer-v1';
+var CACHE = 'pwa-deployer-v2';
 var SHELL = [
   './', 'index.html', 'app.js', 'gh.js', 'vendor/jszip.min.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
